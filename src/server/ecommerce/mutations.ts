@@ -390,7 +390,7 @@ export async function validateCoupon(
   if (!normalized) return { valid: false, message: "Code is required" };
 
   const coupon = await prisma.coupon.findFirst({
-    where: { code: { equals: normalized, mode: "insensitive" } },
+    where: { code: normalized },
   });
   if (!coupon) return { valid: false, message: "Invalid coupon code" };
   if (!coupon.isActive) return { valid: false, message: "This coupon is not active" };
@@ -423,7 +423,7 @@ export async function validateCoupon(
 /** Increment usedCount for a coupon by code (call after order is placed). */
 export async function incrementCouponUsedCount(code: string): Promise<void> {
   const coupon = await prisma.coupon.findFirst({
-    where: { code: { equals: code.trim(), mode: "insensitive" } },
+    where: { code: code.trim() },
   });
   if (coupon) {
     await prisma.coupon.update({

@@ -9,6 +9,7 @@ export default function nextConfig(phase) {
   const isDev = phase === PHASE_DEVELOPMENT_SERVER;
 
   return {
+    outputFileTracingRoot: path.join(__dirname),
     ...(isDev && {
       turbopack: {
         root: __dirname,
