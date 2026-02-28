@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  pending
+  processing
+  shipped
+  delivered
+  cancelled
+}
+
+enum CouponType {
+  percentage
+  fixed
+}
+
+enum HomepageSectionMode {
+  auto
+  manual
+  hybrid
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String
+  image       String?
+  parentId    String?
+  parent      Category?  @relation("CategoryParent", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryParent")
+  products    Product[]
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Product {
+  id                String      @id @default(cuid())
+  name              String
+  slug              String      @unique
+  description       String
+  price             Int
+  compareAtPrice    Int?
+  categoryId        String
+  category          Category    @relation(fields: [categoryId], references: [id])
+  stock             Int
+  lowStockThreshold Int
+  images            Json
+  sku               String      @unique
+  isActive          Boolean     @default(true)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  orderItems        OrderItem[]
+  sectionPins      SectionPinnedProduct[]
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String
+  createdAt DateTime @default(now())
+  orders    Order[]
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique
+  customerId      String
+  customer        Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items           OrderItem[]
+  total           Int
+  discount        Int?
+  couponCode      String?
+  status          OrderStatus @default(pending)
+  shippingAddress String
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id])
+  name      String
+  quantity  Int
+  price     Int
+  image     String?
+}
+
+model Coupon {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  type      CouponType
+  value     Int
+  minOrder  Int?
+  maxUses   Int
+  usedCount Int
+  validFrom DateTime
+  validTo   DateTime
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model ShippingZone {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  regions   Json
+  price     Int
+  freeAbove Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Banner {
+  id        String   @id @default(cuid())
+  title     String
+  image     String
+  link      String?
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SiteSettings {
+  id                     Int      @id @default(1)
+  siteName               String
+  currency               String
+  lowStockAlertThreshold Int
+  paymentGateways        Json
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model HomepageSection {
+  id              String                 @id @default(cuid())
+  sectionKey      String                 @unique
+  title           String
+  icon            String
+  mode            HomepageSectionMode     @default(auto)
+  isActive        Boolean                @default(true)
+  maxItems        Int                    @default(8)
+  autoDays        Int                    @default(30)
+  autoCategory    String                 @default("all")
+  displayOrder    Int                    @default(0)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  pinnedProducts  SectionPinnedProduct[]
+}
+
+model SectionPinnedProduct {
+  id         String           @id @default(cuid())
+  sectionId  String
+  section    HomepageSection  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sortOrder  Int              @default(0)
+  createdAt  DateTime         @default(now())
+  @@unique([sectionId, productId])
+}
